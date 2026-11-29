@@ -218,6 +218,7 @@ export const api = {
   friendRemove: (id) => call('DELETE', `/studio/friends/${id}`),
   friendCloset: (friendId) => call('GET', `/studio/friends/${friendId}/closet`),
   borrowRequests: () => call('GET', '/studio/friends/requests'),
+  borrowedPieces: () => call('GET', '/studio/friends/borrowed'),
   borrow: (friendId, itemId) => call('POST', '/studio/friends/borrow', { friendId, itemId }),
   decideBorrow: (id, decision) => call('POST', `/studio/friends/requests/${id}`, { decision }),
 };

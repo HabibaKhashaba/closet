@@ -21,6 +21,8 @@ function recommendationService(deps) {
     // Planning ahead (calendar): a piece in the laundry, borrowed or packed counts as Available
     // on a later date if it is expected back by then (laundry basket time or its return date).
     let pieces = await wardrobe().allPieces(userId);
+    // pieces a friend has lent me right now are part of my looks (marked borrowedFrom)
+    if (deps.social) pieces = [...pieces, ...(await deps.social.borrowed(userId).catch(() => []))];
     const back = [];
     if (day > todayStr()) {
       pieces = pieces.map((p) => {
@@ -45,7 +47,7 @@ function recommendationService(deps) {
       return weather.forDate(prefs.city, date || todayStr());
     },
     // IRecommend
-    async recommend(userId, { occasion, style, date, tempC, level, fixedId }) {
+    async recommend(userId, { occasion, style, date, tempC, level, fixedId, avoid }) {
       const ctx = await context(userId, { date, tempC });
       if (fixedId && !ctx.pieces.some((p) => p.id === fixedId)) throw errors.notFound('Piece');
       const fixed = fixedId && ctx.pieces.find((p) => p.id === fixedId);
@@ -55,7 +57,7 @@ function recommendationService(deps) {
         ctx.signals.memoryBoost = m.boost; ctx.signals.memorySource = m.source;
       }
       const result = engine.recommend(ctx.pieces, {
-        occasion, style, level, fixedId, prefs: ctx.prefs, weather: ctx.weather, hiddenIds: ctx.hiddenIds, today: ctx.today, signals: ctx.signals,
+        occasion, style, level, fixedId, avoid, prefs: ctx.prefs, weather: ctx.weather, hiddenIds: ctx.hiddenIds, today: ctx.today, signals: ctx.signals,
         rejectedLooks: await outfits().rejectedLooks(userId),
       });
       result.availabilityNote = backNote(ctx, result.outfits);
@@ -110,7 +112,8 @@ function recommendationRoutes({ rec }) {
   r.post('/', v.body({ ...optionsSchema, occasion: { ...optionsSchema.occasion, required: true, label: 'Occasion' }, fixedId: { type: 'string', max: 36 } }), async (req, res, next) => {
     try {
       if (req.valid.fixedId) checkIds([req.valid.fixedId], 1, 1);
-      res.json(await rec.recommend(req.user.id, req.valid));
+      const avoid = Array.isArray(req.body.avoid) ? req.body.avoid.filter((id) => typeof id === 'string' && id.length <= 64).slice(0, 80) : [];
+      res.json(await rec.recommend(req.user.id, { ...req.valid, avoid }));
     } catch (e) { next(e); }
   });
   r.post('/swap', v.body({ ...optionsSchema, slot: { type: 'int', min: 0, max: 3, required: true } }), async (req, res, next) => {

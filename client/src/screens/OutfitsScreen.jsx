@@ -67,7 +67,10 @@ export default function OutfitsScreen({ query }) {
   const [tray, setTray] = useState(null);     // replace one piece: { i, slot, from, options }
   const [flash, setFlash] = useState(null);   // { i, id, from } — the piece that just came in, and the old match %
 
-  async function load() {
+  const seen = React.useRef([]); // "New ideas": every piece shown since the occasion was chosen
+  async function load(more = false) {
+    if (!more) seen.current = [];
+    else if (result && result.outfits) seen.current = [...new Set([...seen.current, ...result.outfits.flatMap((o) => o.itemIds)])];
     setLoading(true); setFlash(null);
     // A short, honest "generating" moment: what Closet is actually reading, then the three looks.
     let avail = null;
@@ -76,7 +79,7 @@ export default function OutfitsScreen({ query }) {
     let k = 0; setPhase(steps[0]);
     const timer = setInterval(() => { k = Math.min(steps.length - 1, k + 1); setPhase(steps[k]); }, 520);
     try {
-      const [r] = await Promise.all([api.recommend({ occasion, ...(style && { style }), ...(level && { level }), date, ...(fixed && { fixedId: fixed }) }), new Promise((ok) => setTimeout(ok, 1600))]);
+      const [r] = await Promise.all([api.recommend({ occasion, ...(style && { style }), ...(level && { level }), date, ...(fixed && { fixedId: fixed }), ...(seen.current.length && { avoid: seen.current }) }), new Promise((ok) => setTimeout(ok, 1600))]);
       setResult(r); setChanged(false); setNotes(null);
       // v2.1 AI stylist notes arrive after the looks (never block them); none without an AI key.
       if (r.outfits && r.outfits.length) api.stylist(r.outfits.map((o) => o.itemIds), occasion, date).then((x) => { if (x.notes) setNotes({ by: x.by, map: Object.fromEntries(r.outfits.map((o, i) => [o.itemIds.join(), x.notes[i]])) }); }).catch(() => {});
@@ -151,7 +154,7 @@ export default function OutfitsScreen({ query }) {
     <>
       <PageHead title={fixedPiece ? `Style your ${pieceName(fixedPiece).toLowerCase()}` : 'Style me'} sprint={fixed ? 3 : 2}
         sub={fixedPiece ? 'Three looks built around one piece you own.' : 'Three looks from clean pieces, right for the weather.'}
-        actions={<button type="button" className="btn line" onClick={load}><Icon name="refresh" size={16} />New ideas</button>} />
+        actions={<button type="button" className="btn line" onClick={() => load(true)}><Icon name="refresh" size={16} />New ideas</button>} />
       <FlowRail at={changed ? 3 : 2} />
 
       <div className="style-bar">

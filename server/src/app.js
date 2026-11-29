@@ -50,9 +50,11 @@ function buildModules(deps = {}) {
   let wardrobe; // Availability and Wardrobe use each other's interfaces, so bind lazily.
   const availability = registerAvailability({ db: pool, transaction, repo: repos.availability, bus, wardrobe: () => wardrobe.service, profile: () => profile.service });
   wardrobe = registerWardrobe({ db: pool, repo: repos.wardrobe, bus, storage, availability: availability.service, profile: profile.service, llm });
-  const outfits = registerOutfits({ db: pool, repo: repos.outfits, bus, wardrobe: () => wardrobe.service });
+  // Pieces borrowed from friends (Friends' closet) take part in looks, Mix & Match and wears; set once Studio exists.
+  const social = { borrowed: async () => [] };
+  const outfits = registerOutfits({ db: pool, repo: repos.outfits, bus, wardrobe: () => wardrobe.service, social });
   const weather = deps.weather || weatherAdapter();
-  const rec = registerRecommendation({ llm, wardrobe: () => wardrobe.service, profile: profile.service, outfits: () => outfits.service, weather });
+  const rec = registerRecommendation({ llm, wardrobe: () => wardrobe.service, profile: profile.service, outfits: () => outfits.service, weather, social });
   const planner = registerPlanner({ db: pool, repo: repos.planner, rec: () => rec.service, outfits: () => outfits.service, wardrobe: () => wardrobe.service, availability: availability.service });
   const shopping = registerShopping({ db: pool, repo: repos.shopping, bus, wardrobe: () => wardrobe.service, profile: profile.service });
   const admin = repos.admin === false ? null : registerAdmin({ db: pool, repo: repos.admin, services: deps.services });
@@ -74,6 +76,7 @@ function buildModules(deps = {}) {
   const studio = registerStudio({ db: pool, repo: repos.studio, env: deps.env, llm, weather, profile: profile.service, wardrobe: () => wardrobe.service, outfits: () => outfits.service,
     shopping: () => shopping.service, planner: () => planner.service, rec: () => rec.service, availability: availability.service, activity: () => activity.service, intelligence: () => intelligence.service });
   intelligence.service.social = studio.service.friends; // Friends' closet notices in the Notification Center
+  if (studio.service.friends && studio.service.friends.borrowedPieces) social.borrowed = (userId) => studio.service.friends.borrowedPieces(userId);
   return { llm, studio, tryOn, bus, storage, identity, profile, availability, wardrobe, outfits, weather, rec, planner, shopping, admin, activity, packing, intelligence, privacy, assistant };
 }
 

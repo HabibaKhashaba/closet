@@ -188,4 +188,31 @@ describe('Studio features through the offline demo (real services, in-memory dat
     expect((await asNour('GET', '/studio/friends/requests')).data.lending.map((r) => r.piece.name)).toEqual(['Black slip dress']);
     expect((await call('GET', '/studio/friends/00000000-0000-4000-8000-000000000011/closet')).status).toBe(403); // Karim: not a friend
   });
+  test('ST-20 a borrowed piece joins the borrower\'s looks, Mix & Match and wears; "New ideas" avoids the looks just seen', async () => {
+    const { NOUR_TOKEN } = require('../../../tools/offline_demo/localApi');
+    const asNour = (method, url, body) => local.handle(method, url, body, `Bearer ${NOUR_TOKEN}`);
+    const nourId = '00000000-0000-4000-8000-000000000010';
+    await ok('POST', '/studio/friends', { email: 'nour.demo@closet.app' });
+    await asNour('POST', `/studio/friends/${(await asNour('GET', '/studio/friends')).data.incoming[0].id}/accept`);
+    const dress = (await ok('GET', `/studio/friends/${nourId}/closet`)).items.find((p) => p.name === 'Black slip dress');
+    await ok('POST', '/studio/friends/borrow', { friendId: nourId, itemId: dress.id });
+    const req = (await asNour('GET', '/studio/friends/requests')).data.requests.find((r) => r.direction === 'incoming');
+    await asNour('POST', `/studio/friends/requests/${req.id}`, { decision: 'approve' });
+    const b = (await ok('GET', '/studio/friends/borrowed')).items;
+    expect(b.map((p) => [p.id, p.status, p.borrowedFrom])).toEqual([[dress.id, 'Available', 'Nour']]);
+    expect(b[0].notes).toBeUndefined();
+    const styled = await ok('POST', '/recommendations', { occasion: 'Dinner', fixedId: dress.id }); // style the borrowed dress
+    expect(styled.outfits.length).toBeGreaterThan(0);
+    expect(styled.outfits.every((o) => o.itemIds.includes(dress.id))).toBe(true);
+    const worn = await call('POST', '/outfits/wear', { itemIds: styled.outfits[0].itemIds });
+    expect(worn.status).toBe(201);
+    expect(worn.data.itemIds).toContain(dress.id);
+    // New ideas: the pieces just shown are avoided where the closet allows it
+    const first = await ok('POST', '/recommendations', { occasion: 'University' });
+    const seen = first.outfits.flatMap((o) => o.itemIds);
+    const next = await ok('POST', '/recommendations', { occasion: 'University', avoid: seen });
+    const reused = next.outfits.flatMap((o) => o.itemIds).filter((id) => seen.includes(id)).length;
+    expect(reused).toBeLessThan(seen.length);
+    expect(next.outfits.map((o) => o.itemIds.join())).not.toEqual(first.outfits.map((o) => o.itemIds.join()));
+  });
 });

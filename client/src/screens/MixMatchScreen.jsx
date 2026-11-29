@@ -17,7 +17,8 @@ const slotOf = (p) => SLOTS.findIndex(([, cats]) => cats.includes(p.category));
 
 export default function MixMatchScreen({ query }) {
   const { vocab, toast, refresh } = useApp();
-  const closet = useLoad(() => api.items(), []);
+  // my pieces plus the ones a friend has lent me right now
+  const closet = useLoad(async () => { const r = await api.items(); let b = []; try { b = (await api.borrowedPieces()).items; } catch { /* Friends' closet may be off */ } return { ...r, items: [...r.items, ...b] }; }, []);
   const [slots, setSlots] = useState([null, null, null, null]);
   const [occasion, setOccasion] = useState(query.occasion || 'Everyday');
   const [picking, setPicking] = useState(null);

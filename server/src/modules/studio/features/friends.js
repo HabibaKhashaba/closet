@@ -109,6 +109,19 @@ module.exports = function friends(deps) {
       // what I have from friends right now, and what friends have from me (from approved requests)
       return { requests: out, borrowing: out.filter((r) => r.direction === 'outgoing' && r.borrowedNow), lending: out.filter((r) => r.direction === 'incoming' && r.borrowedNow) };
     },
+    // Full pieces the user has borrowed from friends right now, as Available pieces of her own looks
+    // (only approved requests whose piece is still out on loan; the owner's private details are left out).
+    async borrowedPieces(userId) {
+      const out = [];
+      for (const r of await repo.borrowRequests(userId)) {
+        if (r.status !== 'approved' || r.requester_id !== userId) continue;
+        const p = (await deps.wardrobe().allPieces(r.owner_id)).find((x) => x.id === r.item_id);
+        if (!p || p.status !== 'Borrowed') continue;
+        const { notes, price, loan, statusNote, ...rest } = p;
+        out.push({ ...rest, status: 'Available', borrowedFrom: await nameOf(r.owner_id), ownerId: r.owner_id });
+      }
+      return out;
+    },
     async decide(userId, id, body = {}) {
       if (!['approve', 'decline'].includes(body.decision)) throw bad('decision', 'decision must be approve or decline.');
       const row = (await repo.borrowRequests(userId)).find((r) => r.id === id && r.owner_id === userId);
@@ -153,6 +166,7 @@ module.exports = function friends(deps) {
       ['DELETE', '/friends/:id', (r) => methods.remove(r.userId, r.params.id)],
       ['GET', '/friends/:friendId/closet', (r) => methods.closet(r.userId, r.params.friendId)],
       ['GET', '/friends/requests', (r) => methods.requests(r.userId)],
+      ['GET', '/friends/borrowed', async (r) => ({ items: await methods.borrowedPieces(r.userId) })],
       ['POST', '/friends/borrow', (r) => methods.borrow(r.userId, r.body)],
       ['POST', '/friends/requests/:id', (r) => methods.decide(r.userId, r.params.id, r.body)],
     ],

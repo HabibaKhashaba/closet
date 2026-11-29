@@ -196,7 +196,7 @@ function createLocalApi({ saved = null, persist = () => {}, llm = null } = {}) {
   route('DELETE', '/events/:id/outfit', ({ p }) => sv().planner.unplan(uid, p.id));
   // recommendations
   route('GET', '/weather', ({ query }) => sv().rec.weather(uid, query.date));
-  route('POST', '/recommendations', ({ body }) => sv().rec.recommend(uid, { ...v.validate({ ...optionsSchema, occasion: { ...optionsSchema.occasion, required: true } }, body), fixedId: body.fixedId }));
+  route('POST', '/recommendations', ({ body }) => sv().rec.recommend(uid, { ...v.validate({ ...optionsSchema, occasion: { ...optionsSchema.occasion, required: true } }, body), fixedId: body.fixedId, avoid: Array.isArray(body.avoid) ? body.avoid.filter((x) => typeof x === 'string').slice(0, 80) : [] }));
   route('POST', '/recommendations/swap', ({ body }) => sv().rec.swap(uid, { ...v.validate({ ...optionsSchema, slot: { type: 'int', min: 0, max: 3, required: true } }, body), itemIds: ids(body.itemIds, 2, 4) }));
   route('POST', '/recommendations/stylist', ({ body }) => sv().rec.stylist(uid, { looks: (Array.isArray(body.looks) ? body.looks : []).slice(0, 3).map((l) => ids(l, 1, 4)), occasion: body.occasion, date: body.date }));
   route('POST', '/recommendations/check', ({ body }) => sv().rec.check(uid, { ...v.validate(optionsSchema, body), itemIds: ids(body.itemIds, 1, 4) }));

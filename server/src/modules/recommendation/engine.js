@@ -264,7 +264,8 @@ const explained = (pieces, crit, ctx) => { const w = why(pieces, crit, ctx); ret
 // The piece the user asked to style (fixedId) is in every look by design and is not counted.
 const MAJOR_CATS = ['Top', 'Dress', 'Bottom', 'Layer', 'Shoes'];
 const isMajor = (p) => MAJOR_CATS.includes(p.category);
-const DIVERSITY_WEIGHT = 6; // rank points lost per shared garment (a failed rule costs 17)
+const DIVERSITY_WEIGHT = 6;
+const AVOID_PENALTY = 8; // rank points per piece the user has just seen ("New ideas") // rank points lost per shared garment (a failed rule costs 17)
 function sharedMajor(a, b, fixedId) {
   return a.filter((p) => isMajor(p) && p.id !== fixedId && b.some((q) => q.id === p.id)).length;
 }
@@ -310,7 +311,11 @@ function recommend(pieces, opts) {
   const fixed = opts.fixedId && pieces.find((p) => p.id === opts.fixedId);
   if (fixed && fixed.status === 'Available' && !pool.includes(fixed)) pool.push(fixed);
   if (opts.fixedId && (!fixed || fixed.status !== 'Available')) return { level, levelName: DRESS_CODES[level], outfits: [], note: 'This piece is not Available right now.', poolSize: pool.length };
-  const rank = makeRanker(ctx);
+  // "New ideas": pieces from the looks the user just saw lose a little rank, so the next three looks use other
+  // pieces where the closet allows it (soft: a small closet still gets three looks). The fixed piece is exempt.
+  const avoid = new Set((opts.avoid || []).filter((id) => id !== opts.fixedId));
+  const baseRank = makeRanker(ctx);
+  const rank = avoid.size ? (p) => baseRank(p) - (avoid.has(p.id) ? AVOID_PENALTY : 0) : baseRank;
   const combos = combine(pool, { weather: opts.weather, fixedId: opts.fixedId, rankPiece: rank });
   const scored = combos
     .filter((o) => !(opts.rejectedLooks || []).some((ids) => ids.length === o.length && o.every((p) => ids.includes(p.id))))

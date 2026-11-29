@@ -129,7 +129,9 @@ function outfitsRepository(db) {
   };
 }
 
-function outfitsService({ repo, wardrobe, bus }) {
+function outfitsService({ repo, wardrobe, bus, social }) {
+  // my pieces plus the ones a friend has lent me right now (they can be worn and saved in looks)
+  const withBorrowed = async (userId) => [...(await wardrobe().allPieces(userId)), ...(social ? await social.borrowed(userId).catch(() => []) : [])];
   async function withPieces(userId, rows) {
     const all = await wardrobe().allPieces(userId);
     const byId = new Map(all.map((p) => [p.id, p]));
@@ -140,7 +142,7 @@ function outfitsService({ repo, wardrobe, bus }) {
     }));
   }
   async function ownAll(userId, ids) {
-    const mine = new Set((await wardrobe().allPieces(userId)).map((p) => p.id));
+    const mine = new Set((await withBorrowed(userId)).map((p) => p.id));
     if (!ids.every((id) => mine.has(id))) throw errors.notFound('Piece');
   }
   return {
@@ -172,7 +174,7 @@ function outfitsService({ repo, wardrobe, bus }) {
     // US-23: wear count +1 and last-worn = today for every piece; analytics update through OutfitWorn.
     async wear(userId, ids, rating, ctx = {}) {
       await ownAll(userId, ids);
-      const pieces = (await wardrobe().allPieces(userId)).filter((p) => ids.includes(p.id));
+      const pieces = (await withBorrowed(userId)).filter((p) => ids.includes(p.id));
       const notAvailable = pieces.find((p) => p.status !== 'Available');
       if (notAvailable) throw errors.conflict('NOT_AVAILABLE', `The ${notAvailable.colour.toLowerCase()} ${notAvailable.category.toLowerCase()} is ${notAvailable.status}.`);
       const day = today();
@@ -296,8 +298,8 @@ function outfitsRoutes({ outfits }) {
   return { outfits: r, items, insights };
 }
 
-function registerOutfits({ db, repo, bus, wardrobe }) {
-  const service = outfitsService({ repo: repo || outfitsRepository(db), wardrobe, bus });
+function registerOutfits({ db, repo, bus, wardrobe, social }) {
+  const service = outfitsService({ repo: repo || outfitsRepository(db), wardrobe, bus, social });
   return { service, routes: outfitsRoutes({ outfits: service }) };
 }
 
