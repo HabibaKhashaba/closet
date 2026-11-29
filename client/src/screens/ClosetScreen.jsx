@@ -9,7 +9,9 @@ export default function ClosetScreen({ query: q = {} }) {
   const [status, setStatus] = useState(q.status || '');
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('new');
-  const all = useLoad(() => api.items(), []);
+  const own = useLoad(() => api.items(), []);
+  const lent = useLoad(() => api.borrowedPieces().catch(() => ({ items: [] })), []); // pieces a friend lent me: on my rails too
+  const all = useMemo(() => ({ loading: own.loading, data: own.data && { ...own.data, total: own.data.total + (lent.data?.items.length || 0), items: [...own.data.items, ...(lent.data?.items || [])] } }), [own.loading, own.data, lent.data]);
   const borrowed = useLoad(() => api.borrowRequests().catch(() => ({ borrowing: [] })), []); // v3.1: pieces borrowed from friends
   const [gapsOpen, setGapsOpen] = useState(false);
 
@@ -66,11 +68,11 @@ export default function ClosetScreen({ query: q = {} }) {
                 {vocab.CATEGORIES.filter((c) => items.some((p) => p.category === c)).map((c) => (
                   <div key={c} className={`rail-section ${["Shoes", "Bag", "Extra"].includes(c) ? "shelf" : ""}`}>
                     <h4>{CATEGORY_LABEL[c]} · {items.filter((p) => p.category === c).length}</h4>
-                    <div className="rail">{items.filter((p) => p.category === c).map((p) => <PieceCard key={p.id} piece={p} href={`#/closet/${p.id}`} />)}</div>
+                    <div className="rail">{items.filter((p) => p.category === c).map((p) => <PieceCard key={p.id} piece={p} href={p.borrowedFrom ? '#/friends' : `#/closet/${p.id}`} />)}</div>
                   </div>
                 ))}
               </div>
-            ) : <div className="closet-grid">{items.map((p) => <PieceCard key={p.id} piece={p} href={`#/closet/${p.id}`} />)}</div>}
+            ) : <div className="closet-grid">{items.map((p) => <PieceCard key={p.id} piece={p} href={p.borrowedFrom ? '#/friends' : `#/closet/${p.id}`} />)}</div>}
       {gapsOpen && <GapsModal onClose={() => setGapsOpen(false)} />}
     </>
   );

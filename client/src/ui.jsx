@@ -146,7 +146,7 @@ export function Tile({ piece, status = true, children, className = '', dim, onCl
 }
 
 export function PieceCard({ piece, onClick, children, href }) {
-  const meta = piece.status && piece.status !== 'Available' ? STATUS_LABEL[piece.status] : 'Available';  // progressive disclosure: details live on the piece page
+  const meta = piece.borrowedFrom ? `Borrowed from ${piece.borrowedFrom}` : piece.status && piece.status !== 'Available' ? STATUS_LABEL[piece.status] : 'Available';  // progressive disclosure: details live on the piece page
   const body = (
     <>
       <Tile piece={piece}>{children}</Tile>
