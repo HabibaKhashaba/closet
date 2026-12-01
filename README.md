@@ -19,6 +19,26 @@ Closet is an AI-powered wardrobe assistant. You photograph each piece once; Clos
 | Karim | 4 stories (US-01 login and register, US-06 delete account, US-09 piece details, US-46 events and calendar) · database schema, migrations and seed (T-03) · security pipeline (T-04) · review prep: demo preflight, drive the live demo (SCRUM-66, in progress) |
 | Salma | 4 stories (US-11 review before saving, US-12 browse and filter, US-56 status per piece, US-71 edit a piece later) · test plan and test cases (T-14) · unit and API tests with coverage (T-15) · review prep: PowerPoint check, manual re-test (SCRUM-67, in progress) |
 
+## Final sprint (Milestone 4) — Studio, who did what
+
+| Feature (Jira) | What it does | Owner |
+| --- | --- | --- |
+| US-120 Should I buy / donate this | Outfits before and after on a virtual closet; a near-twin is “Skip” | Habiba |
+| US-121 Cher mode | Spins outfits from Available pieces; lock a piece, rate the look | Salma |
+| US-122 Emergency rescue | “Coffee on my shirt” → smallest change that saves the look | Habiba |
+| US-123 Invitation decoder | Invitation photo/text → event, dress code, Planner event and looks | Bashar |
+| US-124 Mood styling | Three looks for how you feel | Youssef |
+| US-125 Recreate this look | Inspiration photo → the closest pieces you own (or a friend can lend) | Karim |
+| US-126 Fit check | Mirror photo → score and one swap | Salma |
+| US-128 Closet wrapped | Your style recap | Bashar |
+| US-129 Friends’ closet | Request access by Closet email, see the whole closet, borrow (the owner approves); borrowed pieces join your looks and closet | Habiba |
+| US-127 Stylist battle | Removed from scope | — |
+| T-41 – T-54 | Shared scoring engine, strict-JSON AI gate, migration 009, Studio module and feature flags, editorial redesign and palette, sign-in page, Nour demo account, Studio tests, CI fix, v3 documents | Habiba |
+
+**Demo accounts** (after `npm run seed`, password `Closet2026!`): `demo@closet.app` (Habiba) · `nour.demo@closet.app` (Nour, for Friends’ closet) · `admin@closet.app` (Admin). The live demo closets use real photos (`server/src/db/realPhotos.js`); CI keeps the original closet.
+
+**Refresh after an update:** `git pull`, `npm --prefix client run build`, then in `server/`: `npm run seed && npm start` → http://localhost:4000
+
 ## How we work
 
 - `main` is always deployable; work happens on feature branches named `US-xx-short-name`.
