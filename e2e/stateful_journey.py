@@ -91,8 +91,13 @@ with sync_playwright() as p:
     assert any(o['id'] == mine[0]['id'] for o in api('/outfits')['outfits']), 'unfavourite removed it from All looks'
 
     # ---------- Still love it? → Style it (3 looks contain it) → Keep it ----------
-    go('/'); pg.wait_for_selector('.still'); pg.locator('.still a:has-text("Style it")').click(); pg.wait_for_selector('text=LOOK 03'); pg.wait_for_timeout(1300)
-    for k in range(3): expect(pg.locator('.looks .flip').nth(k).locator('.front img[alt="Denim jacket"]')).to_have_count(1)
+    go('/'); pg.wait_for_selector('.still')
+    # the piece on the card depends on the season (denim jacket, or the brown ankle boots in winter)
+    forgot = pg.locator('.still h2').first.inner_text().strip()
+    forgot = forgot[5:] if forgot.lower().startswith('your ') else forgot
+    forgot = forgot[:1].upper() + forgot[1:]
+    pg.locator('.still a:has-text("Style it")').click(); pg.wait_for_selector('text=LOOK 03'); pg.wait_for_timeout(1300)
+    for k in range(3): expect(pg.locator('.looks .flip').nth(k).locator(f'.front img[alt="{forgot}"]')).to_have_count(1)
     shot('s06_style_it')
     go('/analytics'); pg.locator('#forgotten').scroll_into_view_if_needed(); expect(pg.locator('#forgotten .still:has-text("denim jacket")')).to_have_count(1)
     pg.locator('#forgotten .still:has-text("denim jacket") button:has-text("Keep it")').click(); pg.click('.modal .chip:has-text("Still love it")'); pg.wait_for_timeout(900)
