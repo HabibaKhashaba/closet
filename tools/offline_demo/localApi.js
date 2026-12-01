@@ -53,21 +53,27 @@ function createLocalApi({ saved = null, persist = () => {}, llm = null } = {}) {
   let uid = USER.id;
 
   // ---------- deterministic seed through the same services (data: server/src/db/seedData.js) ----------
+  // The browser demo (and its video) can show the real-photo closets of the live seed: SEED_PHOTOS=real at build time.
+  const REAL = process.env.SEED_PHOTOS === 'real' ? require('../../server/src/db/realPhotos') : null;
+  const PIECES = REAL ? [...seed.PIECES.map((r) => REAL.live(REAL.HABIBA, r)).filter(Boolean), ...REAL.EXTRA_HABIBA.map(([f, n, d]) => [f, n, d, 0, null])] : seed.PIECES;
+  const NOUR_PIECES = REAL ? [...seed.FRIEND.pieces.map((r) => REAL.live(REAL.NOUR, r)).filter(Boolean), ...REAL.EXTRA_NOUR] : seed.FRIEND.pieces;
+  const photoOf = (r) => r.photo || r[0];
   async function applySeed() {
     S.users.push({ ...USER, created_at: new Date(Date.now() - 41 * DAY) });
     await m.bus.publish(TOPICS.UserRegistered, { userId: uid });
     await m.bus.publish(TOPICS.UserRegistered, { userId: ADMIN.id });
     await m.profile.service.saveQuiz(uid, { styles: ['Chic', 'Classic', 'Minimal'], colours: ['Beige', 'Navy', 'Black', 'White'], occasions: ['University', 'Work', 'Dinner', 'Wedding'], dressCode: 2, modest: false, city: 'Cairo' });
     await m.profile.service.update(uid, { displayName: 'Habiba', laundryDays: 2, laundryAutoReturn: true, laundryWeekday: 4, repeatDays: 3, reminders: true, reminderHour: 20 });
-    const add = async (file, name, d) => {
-      const row = await repos.wardrobe.create(uid, file, { ...v.validate(detailsSchema, d), name });
+    const add = async (file, name, d, photo) => {
+      const row = await repos.wardrobe.create(uid, photo || (REAL && REAL.HABIBA[file] ? REAL.HABIBA[file].file : file), { ...v.validate(detailsSchema, d), name });
       await m.bus.publish(TOPICS.ItemCreated, { userId: uid, itemId: row.id });
       return S.items.find((x) => x.id === row.id);
     };
     for (const [file, name, d, worn, reason] of seed.REMOVED) { const r = await add(file, name, d); r.wear_count = worn; await m.wardrobe.service.deletePiece(uid, r.id, reason); }
     const ids = {};
-    for (const [file, name, d, worn, lastDays] of seed.PIECES) {
-      const r = await add(file, name, d); ids[file] = r.id;
+    for (const row of PIECES) {
+      const [file, name, d, worn, lastDays] = row;
+      const r = await add(file, name, d, photoOf(row)); ids[file] = r.id;
       r.wear_count = worn; r.last_worn_at = worn && lastDays !== null ? new Date(Date.now() - lastDays * DAY) : null; r.created_at = new Date(Date.now() - 400 * DAY);
     }
     for (const [file, status, daysAgo, until, note] of seed.STATUSES) {
@@ -107,7 +113,7 @@ function createLocalApi({ saved = null, persist = () => {}, llm = null } = {}) {
     const nourId = S.users.find((x) => x.email === seed.FRIEND.email).id;
     if (!S.profiles.has(nourId)) await repos.profile.createDefault(nourId);
     Object.assign(S.profiles.get(nourId), { display_name: seed.FRIEND.name, quiz_completed_at: new Date(), styles: ['Chic', 'Elegant', 'Minimal'], occasions: ['Work', 'Dinner', 'Wedding'], city: 'Cairo' });
-    for (const [file, name, d] of seed.FRIEND.pieces) { const row = await repos.wardrobe.create(nourId, file, { ...v.validate(detailsSchema, d), name }); await m.bus.publish(TOPICS.ItemCreated, { userId: nourId, itemId: row.id }); }
+    for (const p of NOUR_PIECES) { const [, name, d] = p; const row = await repos.wardrobe.create(nourId, photoOf(p), { ...v.validate(detailsSchema, d), name }); await m.bus.publish(TOPICS.ItemCreated, { userId: nourId, itemId: row.id }); }
     await m.bus.publish(TOPICS.UserRegistered, { userId: nourId });
     S.activity.push({ id: ++S.seq.activity, user_id: uid, action: 'Signed in', detail: null, at: at(1, 2) });
     return ids;
