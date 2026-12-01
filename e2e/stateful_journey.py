@@ -4,7 +4,7 @@
 #   python e2e/stateful_journey.py                                   # app on http://localhost:4000 after npm run seed
 #   CLOSET_URL=file:///abs/path/Closet_Demo.html python e2e/stateful_journey.py   # offline demo, no server
 # Fails on any browser error and on any assertion. Writes screenshots and results.json to SHOTS.
-import os, json
+import os, json, re
 from playwright.sync_api import sync_playwright, expect
 
 URL = os.environ.get('CLOSET_URL', 'http://localhost:4000/')
@@ -43,7 +43,8 @@ with sync_playwright() as p:
     pg.wait_for_selector('.today-card .look', timeout=20000); pg.wait_for_timeout(1500); shot('s01_home')
     expect(pg.locator('.noticed')).to_be_visible()                      # Closet noticed: at most two notices
     assert pg.locator('.notice-card').count() <= 2, 'Home shows more than two proactive notices'
-    expect(pg.locator('.still')).to_contain_text('denim jacket')         # Still love it? — the 104-day denim jacket
+    # Still love it? — the longest-forgotten piece: the 104-day denim jacket, or in winter the 200-day brown ankle boots
+    expect(pg.locator('.still')).to_contain_text(re.compile('denim jacket|brown ankle boots'))
     home_laundry = int(pg.locator('.status-line:has-text("in the laundry") b').inner_text())
 
     # ---------- Laundry: one status, everywhere ----------
