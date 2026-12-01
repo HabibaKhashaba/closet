@@ -102,7 +102,8 @@ async function call(token, method, url, body, form) {
   ok(new Set(fns.map((r) => r.function)).size === qs.length, 'Ask Closet: 10 different questions → 10 different functions', fns.map((r) => r.function).join(', '));
   ok(new Set(fns.map((r) => r.reply)).size === qs.length && fns.every((r) => !/beige trousers/i.test(r.reply)), 'Ask Closet: 10 different answers, none about beige trousers');
   const f2 = (await api('GET', '/intelligence/forgotten')).data;
-  ok(f2.top && f2.top.piece.name === 'Denim jacket' && f2.top.days === 104, '“Still love it?” → Denim jacket, 104 days', f2.top ? `${f2.top.piece.name} · ${f2.top.days} days` : 'none');
+  // the top card is the longest-forgotten piece for the season (the brown ankle boots in winter); the denim jacket is always a candidate
+  ok([f2.top, ...(f2.candidates || [])].some((c) => c && c.piece.name === 'Denim jacket' && c.days === 104), '“Still love it?” → Denim jacket, 104 days, is a candidate', f2.top ? `top: ${f2.top.piece.name} · ${f2.top.days} days` : 'none');
   const mon = (await api('GET', '/intelligence/monitor')).data.alerts;
   const wx = mon.find((a) => a.kind === 'weather' && /navy blazer/.test(a.message));
   if (LIVE && !wx) note('Planner: no weather alert for the presentation — tomorrow’s real forecast is not 6 °C warmer than the seeded plan, so a “too warm” alert would not be true (re-seed on a warm day to show it).');

@@ -101,15 +101,20 @@ with sync_playwright() as p:
 
     # ---------- 4 Donation: Still love it? → Style it → Donate → Donation area → navigate away → Mark as donated ----------
     go('/'); pg.wait_for_selector('.still'); pg.locator('.still a:has-text("Style it")').click(); pg.wait_for_selector('text=LOOK 03', timeout=20000); pg.wait_for_timeout(900)
-    go('/'); pg.wait_for_selector('.still'); pg.locator('.still button:has-text("Donate")').first.click(); pg.wait_for_selector('text=Donate this item?')
+    go('/'); pg.wait_for_selector('.still')
+    # the card shows the longest-forgotten piece: the denim jacket, or the brown ankle boots in winter
+    forgot = pg.locator('.still h2').first.inner_text().strip()
+    forgot = forgot[5:] if forgot.lower().startswith('your ') else forgot
+    forgot = forgot[:1].upper() + forgot[1:]
+    pg.locator('.still button:has-text("Donate")').first.click(); pg.wait_for_selector('text=Donate this item?')
     pg.click('.reason-card:has-text("Donate")'); pg.wait_for_selector('.modal button:has-text("Mark as donated")'); pg.keyboard.press('Escape')
     go('/analytics'); go('/planner')   # navigate away
-    go('/donation'); expect(pg.locator('section[aria-label="Ready to donate"] .care-row:has-text("Denim jacket")')).to_have_count(1); shot('l08_donation_area')
+    go('/donation'); expect(pg.locator(f'section[aria-label="Ready to donate"] .care-row:has-text("{forgot}")')).to_have_count(1); shot('l08_donation_area')
     bag = len(api('/shopping/list')['items']); donated0 = api('/donation')['count']
-    pg.click('.care-row:has-text("Denim jacket") button:has-text("Mark as donated")'); pg.wait_for_timeout(900)
-    go('/closet'); expect(pg.locator('.piece-card:has-text("Denim jacket")')).to_have_count(0)
+    pg.click(f'.care-row:has-text("{forgot}") button:has-text("Mark as donated")'); pg.wait_for_timeout(900)
+    go('/closet'); expect(pg.locator(f'.piece-card:has-text("{forgot}")')).to_have_count(0)
     assert len(api('/shopping/list')['items']) == bag, 'donation created a replacement'
-    go('/shopping'); expect(pg.locator('.bag-item:has-text("Denim jacket")')).to_have_count(0)
+    go('/shopping'); expect(pg.locator(f'.bag-item:has-text("{forgot}")')).to_have_count(0)
     go('/analytics'); pg.locator('#forgotten').scroll_into_view_if_needed(); expect(pg.locator('#forgotten')).to_contain_text(f'{donated0 + 1} donated'); shot('l09_donated_analytics')
 
     # ---------- 5 Packing: short trip → capsule → Mark packed → Packed everywhere → Unpack ----------
