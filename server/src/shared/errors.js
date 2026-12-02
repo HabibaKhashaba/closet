@@ -11,6 +11,8 @@ class AppError extends Error {
 const errors = {
   validation: (details) => new AppError(400, 'VALIDATION_FAILED', 'Some fields are not valid.', details),
   unauthorized: (message = 'Please sign in.') => new AppError(401, 'UNAUTHORIZED', message),
+  // Suspended accounts: only shown after the correct password, so it never reveals which emails exist.
+  suspended: () => new AppError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. You cannot sign in until an admin restores it.'),
   forbidden: () => new AppError(403, 'FORBIDDEN', 'You do not have permission to do this.'),
   // A piece that belongs to someone else returns 404, so we never reveal that it exists.
   notFound: (what = 'Item') => new AppError(404, 'NOT_FOUND', `${what} not found.`),

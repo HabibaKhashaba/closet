@@ -129,6 +129,8 @@ function createLocalApi({ saved = null, persist = () => {}, llm = null } = {}) {
   route('GET', '/vocabulary', () => ({ ...vocabulary, STATUS_TRANSITIONS, STATUS_WHERE: require('../../server/src/shared/lifecycle').WHERE }));
   route('POST', '/auth/login', async ({ body }) => {
     const email = String(body.email || '').trim().toLowerCase();
+    const member = S.users.find((x) => x.email === email);
+    if (body.password === seed.PASSWORD && member && member.account_status === 'suspended') throw new AppError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. You cannot sign in until an admin restores it.');
     if (body.password === seed.PASSWORD && email === seed.ADMIN) {
       await repos.activity.insert(ADMIN.id, 'Signed in', null);
       return { token: ADMIN_TOKEN, user: ADMIN };

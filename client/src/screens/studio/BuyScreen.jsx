@@ -52,7 +52,7 @@ export default function BuyScreen() {
       {mode === 'Buy' ? (
         <>
           <Step n={1} title="Show us the piece" aside={<span className="ed-fine">optional — AI fills in the details</span>}>
-            <Drop label="Drop a photo from the shop, or describe it below" value={photo} onChange={setPhoto} onError={(m) => toast(m, true)} />
+            <Drop offHint="Describe the piece below." label="Drop a photo from the shop, or describe it below" value={photo} onChange={setPhoto} onError={(m) => toast(m, true)} />
           </Step>
           <Step n={2} title="What is it?">
             <Choice label="Category" options={vocab.CATEGORIES} value={piece.category} onChange={(v) => set('category', v)} />

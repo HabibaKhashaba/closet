@@ -8,7 +8,7 @@ import { readPhoto } from './common.jsx';
 
 // One quiet accent everywhere (the app's rose), so Studio matches the rest of Closet.
 const ROSE = '#652F3C'; // burgundy
-export const ACCENT = { buy: ROSE, cher: ROSE, rescue: ROSE, invitation: ROSE, mood: ROSE, recreate: ROSE, fit: ROSE, battle: ROSE, wrapped: ROSE, friends: ROSE };
+export const ACCENT = { buy: ROSE, cher: ROSE, rescue: ROSE, invitation: ROSE, mood: ROSE, recreate: ROSE, fit: ROSE, wrapped: ROSE, friends: ROSE };
 
 let closetCache = null;
 export function useClosetPhotos() {
@@ -77,7 +77,7 @@ export function LookStrip({ pieces, small }) {
   );
 }
 
-// A compact look card used in grids of results (mood, battle, invitation).
+// A compact look card used in grids of results (mood, invitation).
 export function LookPanel({ eyebrow, title, quote, look, meta, children }) {
   return (
     <article className="ed-panel">
@@ -104,8 +104,28 @@ export function Choice({ options, value, onChange, render = (o) => o, label }) {
 
 export const Fineprint = ({ children }) => <p className="ed-fine">{children}</p>;
 
+// Is the AI service on? (GET /studio/features → ai). Cached; on error we assume it is on.
+let aiCache = null;
+export function useAiOn() {
+  const [on, setOn] = useState(aiCache === null ? true : aiCache);
+  useEffect(() => {
+    if (aiCache !== null) return;
+    api.studioFeatures().then((r) => { aiCache = r.ai !== false; setOn(aiCache); }).catch(() => {});
+  }, []);
+  return on;
+}
+
 // Photo drop zone (editorial). Reads the photo as base64 JSON (≤ 5 MB), see common.jsx readPhoto.
-export function Drop({ label, value, onChange, onError }) {
+// When the AI service is off, photos cannot be read, so the zone says so instead of failing later.
+export function Drop({ label, value, onChange, onError, offHint = 'Use the text box or pick your pieces instead.' }) {
+  const aiOn = useAiOn();
+  if (!aiOn) {
+    return (
+      <div className="ed-drop ed-drop-off" role="note">
+        <span>Reading photos needs the AI service, which is off on this computer. {offHint}</span>
+      </div>
+    );
+  }
   return (
     <label className="ed-drop">
       <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async (e) => {
@@ -115,6 +135,11 @@ export function Drop({ label, value, onChange, onError }) {
     </label>
   );
 }
+
+// "Use an example" link: fills a text box with a sample so nobody has to type it.
+export const UseExample = ({ text, onUse }) => (
+  <button type="button" className="link-btn ed-example" onClick={() => onUse(text)}>Use an example</button>
+);
 
 // Inline piece shelf (instead of a modal picker). multiple → array of ids; otherwise one id.
 export function Shelf({ items, value, onChange, multiple = false, max = 4 }) {

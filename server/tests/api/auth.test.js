@@ -86,6 +86,22 @@ describe('Login', () => {
     await pool.query("UPDATE accounts.users SET account_status = 'suspended'");
     const res = await request(app).post('/api/v1/auth/login').send({ email: 'salma@example.com', password: 'Closet2026!' });
     expect(res.status).toBe(403);
+    expect(res.body.error).toBe('ACCOUNT_SUSPENDED');
+    expect(res.body.message).toMatch(/admin/);
+  });
+  test('API-A12 a suspended account with a wrong password gets the normal 401 (suspension is not revealed)', async () => {
+    await registerUser(app);
+    await pool.query("UPDATE accounts.users SET account_status = 'suspended'");
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'salma@example.com', password: 'Wrong-pass-1' });
+    expect(res.status).toBe(401);
+  });
+  test('API-A13 a suspended user stays blocked until an admin restores the account', async () => {
+    await registerUser(app);
+    await pool.query("UPDATE accounts.users SET account_status = 'suspended'");
+    expect((await request(app).post('/api/v1/auth/login').send({ email: 'salma@example.com', password: 'Closet2026!' })).status).toBe(403);
+    expect((await request(app).post('/api/v1/auth/login').send({ email: 'salma@example.com', password: 'Closet2026!' })).status).toBe(403);
+    await pool.query("UPDATE accounts.users SET account_status = 'active'");
+    expect((await request(app).post('/api/v1/auth/login').send({ email: 'salma@example.com', password: 'Closet2026!' })).status).toBe(200);
   });
 });
 

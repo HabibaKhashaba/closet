@@ -1178,6 +1178,8 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; text-dec
 
 .ed-drop { display: grid; place-items: center; border: 1.5px dashed var(--acc); border-radius: 18px; min-height: 150px; padding: 18px; cursor: pointer; color: var(--acc); font-family: var(--serif); font-style: italic; font-size: 17px; text-align: center; background: color-mix(in srgb, var(--acc) 4%, transparent); }
 .ed-drop img { max-height: 220px; border-radius: 10px; }
+.ed-drop-off { cursor: default; min-height: 90px; font-size: 15px; border-style: dotted; opacity: .85; }
+.ed-example { margin: 6px 0 0; font-size: 13px; }
 .ed-match { display: grid; grid-template-columns: 92px 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .ed-match img, .ed-match .ed-ph { width: 92px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; background: #f1ebe4; mix-blend-mode: multiply; }
 .ed-match .ed-ph { display: grid; place-items: center; font-family: var(--serif); font-style: italic; color: var(--muted); border: 1.5px dashed var(--line); background: none; }

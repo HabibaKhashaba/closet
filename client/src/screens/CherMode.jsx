@@ -140,6 +140,7 @@ export default function CherMode({ occasion, onFineTune }) {
             <ul className="small" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
               {(result.verdict === 'match' ? result.reasons : [...result.problems, ...result.reasons]).slice(0, 4).map((x) => <li key={x}>{x}</li>)}
             </ul>
+            <p className="small muted" style={{ margin: '8px 0 0' }}>Chosen by the server from your Available pieces and scored by Closet’s rules, before the rings spin.</p>
             <div className="row" style={{ marginTop: 14 }}>
               {result.verdict === 'match' && <button type="button" className="btn" onClick={async () => { await feedback('accepted'); toast('Saved to favourites'); go(`/virtual-try-on?ids=${result.itemIds.join(',')}`); }}><Icon name="mirror" size={15} />Try it on</button>}
               {result.verdict === 'match' && <button type="button" className="btn line" onClick={async () => { await feedback('accepted'); toast('Saved to favourites'); }}><Icon name="heart" size={15} />Keep this look</button>}

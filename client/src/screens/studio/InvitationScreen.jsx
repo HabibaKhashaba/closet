@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { api } from '../../api.js';
 import { WeatherPill, fmtDate, useApp } from '../../ui.jsx';
-import { ACCENT, Choice, Cover, Drop, Fineprint, LookPanel, Step } from './editorial.jsx';
+import { ACCENT, Choice, Cover, Drop, Fineprint, LookPanel, Step, UseExample } from './editorial.jsx';
 import { go } from '../../App.jsx';
 
 export default function InvitationScreen() {
@@ -32,6 +32,7 @@ export default function InvitationScreen() {
           <Drop label="Drop a photo of the invitation" value={photo} onChange={setPhoto} onError={(m) => toast(m, true)} />
           <textarea className="input" rows={5} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} aria-label="Invitation text"
             placeholder="…or paste it: “Join us for the wedding of Sara & Omar on 12 December at 7:30 pm. Dress code: black tie.”" />
+          <UseExample text="Join us for the wedding of Sara & Omar on 12 December at 7:30 pm. Dress code: black tie." onUse={setText} />
         </div>
         <div className="ed-actions"><button type="button" className="ed-cta" disabled={busy || (!text.trim() && !photo)} onClick={decode}>{busy && !card ? 'Reading…' : 'Read invitation'}</button></div>
       </Step>

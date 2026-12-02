@@ -27,7 +27,7 @@ export default function FitCheckScreen() {
       <Cover feature="fit" no={7} kicker="Before you leave" title="Fit check" pick={['Breton striped top', 'Beige wide-leg trousers', 'White sneakers']}
         dek="One mirror selfie. We recognise your pieces, score the outfit and suggest the one swap that makes it better." />
       <Step n={1} title="Your mirror selfie" aside={<span className="ed-fine">never stored</span>}>
-        <Drop label="Drop a mirror selfie" value={photo} onChange={setPhoto} onError={(m) => toast(m, true)} />
+        <Drop offHint="Pick the pieces you are wearing below." label="Drop a mirror selfie" value={photo} onChange={setPhoto} onError={(m) => toast(m, true)} />
         <div className="ed-actions"><button type="button" className="ed-cta" disabled={busy || !photo} onClick={() => check({ photo: { base64: photo.base64, mime: photo.mime } })}>{busy ? 'Checking…' : 'Check my fit'}</button></div>
       </Step>
       <Step n={2} title="…or tap what you’re wearing" aside={<span className="ed-fine">{ids.length}/4</span>}>

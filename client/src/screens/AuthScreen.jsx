@@ -4,6 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api.js';
 import { Field, Icon } from '../ui.jsx';
 
+// Where suspended users send a review request (opens their email app, e.g. Gmail).
+const SUPPORT_EMAIL = 'admin@closet.app';
+
 const GOOGLE_ID = (import.meta.env && import.meta.env.VITE_GOOGLE_CLIENT_ID) || '';
 
 function GoogleButton({ onCredential }) {
@@ -59,7 +62,13 @@ export default function AuthScreen({ onSignedIn }) {
             <button type="button" className={mode === 'login' ? 'on' : ''} style={{ flex: 1 }} onClick={() => { setMode('login'); setError(null); }}>Sign in</button>
             <button type="button" className={mode === 'register' ? 'on' : ''} style={{ flex: 1 }} onClick={() => { setMode('register'); setError(null); }}>Create account</button>
           </div>
-          {error && !error.details.length && <div className="form-error" role="alert">{error.message}</div>}
+          {error && !error.details.length && <div className="form-error" role="alert">{error.message}
+            {error.code === 'ACCOUNT_SUSPENDED' && (
+              <div style={{ marginTop: 8 }}>
+                <a className="link-btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Account suspended — review request')}&body=${encodeURIComponent(`Hello,\n\nMy Closet account (${email}) was suspended. Could you tell me the reason and review it?\n\nThank you.`)}`}>Email the admin to ask why</a>
+              </div>
+            )}
+          </div>}
           <Field label="Email" error={error?.field('email')}>
             <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com" />
           </Field>

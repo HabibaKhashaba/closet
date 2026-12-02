@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { api } from '../../api.js';
 import { pieceName, useApp } from '../../ui.jsx';
-import { ACCENT, Cover, Drop, Fineprint, LookStrip, Spread, Step } from './editorial.jsx';
+import { ACCENT, Cover, Drop, Fineprint, LookStrip, Spread, Step, UseExample } from './editorial.jsx';
 import { go } from '../../App.jsx';
 
 export default function RecreateScreen() {
@@ -24,6 +24,7 @@ export default function RecreateScreen() {
         <div className="ed-vs" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 0 }}>
           <Drop label="Drop an inspiration photo" value={photo} onChange={setPhoto} onError={(m) => toast(m, true)} />
           <textarea className="input" rows={5} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} aria-label="Describe the look" placeholder="…or describe it: black blazer, white shirt, blue jeans, silver heels" />
+          <UseExample text="black blazer, white shirt, blue jeans, silver heels" onUse={setText} />
         </div>
         <div className="ed-actions"><button type="button" className="ed-cta" disabled={busy || (!text.trim() && !photo)} onClick={run}>{busy ? 'Matching…' : 'Find it in my closet'}</button></div>
       </Step>

@@ -18,7 +18,13 @@ export default function FriendsScreen({ query = {} }) {
   const [open, setOpen] = useState(null);
   const [cat, setCat] = useState('All');
   const reload = () => { f.reload(true); reqs.reload(true); refresh(); };
-  const run = async (fn, msg) => { try { const r = await fn(); if (msg) toast(msg); reload(); return r; } catch (e) { toast(e.message, true); return null; } };
+  // busy: one request at a time, so a double click cannot send the same request twice.
+  const [busy, setBusy] = useState(false);
+  const run = async (fn, msg) => {
+    if (busy) return null;
+    setBusy(true);
+    try { const r = await fn(); if (msg) toast(msg); reload(); return r; } catch (e) { toast(e.message, true); return null; } finally { setBusy(false); }
+  };
   const data = f.data || { friends: [], incoming: [], outgoing: [] };
   const all = reqs.data?.requests || [];
   const incomingBorrow = all.filter((r) => r.direction === 'incoming' && r.status === 'pending');
@@ -58,7 +64,7 @@ export default function FriendsScreen({ query = {} }) {
           <Step n="+" title="Request access to a closet">
             <form className="ed-row" onSubmit={async (e) => { e.preventDefault(); await run(() => api.friendRequest(email), 'Request sent. She will see it in her notifications.'); setEmail(''); }}>
               <input className="input" style={{ flex: 1, minWidth: 220 }} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Her Closet email, e.g. nour.demo@closet.app" aria-label="Friend’s Closet email" />
-              <button type="submit" className="ed-cta" disabled={!email}>Request access</button>
+              <button type="submit" className="ed-cta" disabled={!email || busy}>Request access</button>
             </form>
             {data.outgoing.length > 0 && <p className="ed-fine">Waiting for access from: {data.outgoing.map((o) => o.name).join(', ')}</p>}
           </Step>
@@ -68,7 +74,7 @@ export default function FriendsScreen({ query = {} }) {
             const isOpen = open && open.friend.userId === fr.userId;
             return (
               <Step key={fr.id} n={fr.name.charAt(0)} title={`${fr.name}’s closet`}
-                aside={<span className="ed-row"><button type="button" className="ed-cta" onClick={() => openCloset(fr)}>{isOpen ? 'Close' : 'Open closet'}</button><button type="button" className="ed-link" style={{ borderColor: 'transparent', color: 'var(--muted)' }} onClick={() => { setOpen(null); run(() => api.friendRemove(fr.id), 'Access removed for both of you'); }}>Remove</button></span>}>
+                aside={<span className="ed-row"><button type="button" disabled={busy} className="ed-cta" onClick={() => openCloset(fr)}>{isOpen ? 'Close' : 'Open closet'}</button><button type="button" disabled={busy} className="ed-link" style={{ borderColor: 'transparent', color: 'var(--muted)' }} onClick={() => { setOpen(null); run(() => api.friendRemove(fr.id), 'Access removed for both of you'); }}>Remove</button></span>}>
                 {!isOpen && <p className="ed-fine">Shared since {relDay(String(fr.since).slice(0, 10))}. You can both see each other’s closet.</p>}
                 {isOpen && (
                   <>
@@ -80,7 +86,7 @@ export default function FriendsScreen({ query = {} }) {
                           <img src={p.photoUrl} alt={p.name} />
                           <figcaption>{p.name}</figcaption>
                           {p.available
-                            ? (pending(p.id) ? <span className="ed-fine">Request sent</span> : <button type="button" className="ed-link" style={{ marginTop: 8 }} onClick={() => borrow(p)}>Ask to borrow</button>)
+                            ? (pending(p.id) ? <span className="ed-fine">Request sent</span> : <button type="button" disabled={busy} className="ed-link" style={{ marginTop: 8 }} onClick={() => borrow(p)}>Ask to borrow</button>)
                             : <span className="ed-fine">Not available right now</span>}
                         </figure>
                       ))}
@@ -99,14 +105,14 @@ export default function FriendsScreen({ query = {} }) {
             {data.incoming.map((r) => (
               <div key={r.id} className="ed-match" style={{ gridTemplateColumns: '1fr auto' }}>
                 <div style={{ fontFamily: 'var(--serif)', fontSize: 20 }}><b>{r.name}</b> requested access to your closet<div className="ed-fine" style={{ marginTop: 2 }}>Giving access lets you both see each other’s closet.</div></div>
-                <div className="ed-row"><button type="button" className="ed-cta" onClick={() => run(() => api.friendAccept(r.id), `${r.name} can now see your closet`)}>Give access</button><button type="button" className="ed-link" onClick={() => run(() => api.friendRemove(r.id), 'Request declined')}>Decline</button></div>
+                <div className="ed-row"><button type="button" disabled={busy} className="ed-cta" onClick={() => run(() => api.friendAccept(r.id), `${r.name} can now see your closet`)}>Give access</button><button type="button" disabled={busy} className="ed-link" onClick={() => run(() => api.friendRemove(r.id), 'Request declined')}>Decline</button></div>
               </div>
             ))}
             {incomingBorrow.map((r) => (
               <div key={r.id} className="ed-match">
                 {r.piece ? <img src={r.piece.photoUrl} alt={pieceName(r.piece)} /> : <div className="ed-ph">?</div>}
                 <div style={{ fontFamily: 'var(--serif)', fontSize: 20 }}><b>{r.with}</b> asks to borrow your {r.piece ? pieceName(r.piece).toLowerCase() : 'piece'}<div className="ed-fine" style={{ marginTop: 2 }}>Approving moves it to Borrow & lend for 7 days.</div></div>
-                <div className="ed-row"><button type="button" className="ed-cta" onClick={() => run(() => api.decideBorrow(r.id, 'approve'), `Approved — lent to ${r.with}`)}>Approve</button><button type="button" className="ed-link" onClick={() => run(() => api.decideBorrow(r.id, 'decline'), 'Declined')}>Decline</button></div>
+                <div className="ed-row"><button type="button" disabled={busy} className="ed-cta" onClick={() => run(() => api.decideBorrow(r.id, 'approve'), `Approved — lent to ${r.with}`)}>Approve</button><button type="button" disabled={busy} className="ed-link" onClick={() => run(() => api.decideBorrow(r.id, 'decline'), 'Declined')}>Decline</button></div>
               </div>
             ))}
           </Step>

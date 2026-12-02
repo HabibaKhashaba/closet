@@ -164,7 +164,7 @@ export default function AdminScreen() {
         {users.loading ? <Skeleton h={240} /> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="table admin-table">
-              <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Pieces</th><th>Outfits</th><th>Try-ons</th><th>Last active</th><th>Joined</th><th /></tr></thead>
+              <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Pieces</th><th>Outfits</th><th>Last active</th><th /></tr></thead>
               <tbody>
                 {list.map((u) => (
                   <tr key={u.id} onClick={() => setOpen(u.id)} style={{ cursor: 'pointer' }}>
@@ -173,9 +173,7 @@ export default function AdminScreen() {
                     <td><span className={stateOf(u) === 'active' ? 'tag s1' : 'tag rose'}>{stateOf(u)}</span>{u.failedLogins > 0 && !u.locked && <span className="tiny muted"> · {u.failedLogins} wrong</span>}</td>
                     <td>{u.pieces}</td>
                     <td>{u.outfits}</td>
-                    <td>{u.tryOns}</td>
                     <td className="muted">{ago(u.lastActive)}</td>
-                    <td className="muted">{fmtDate(u.createdAt)}</td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
                       {u.id !== user.id && u.role !== 'admin' && (<>
                         {u.locked && <button type="button" className="btn sm" style={{ marginRight: 6 }} onClick={() => act(() => api.adminUnlock(u.id), `${u.email} unlocked`)}><Icon name="shield" size={14} />Unlock</button>}
@@ -186,7 +184,7 @@ export default function AdminScreen() {
                     </td>
                   </tr>
                 ))}
-                {!list.length && <tr><td colSpan={9} className="muted">No accounts match.</td></tr>}
+                {!list.length && <tr><td colSpan={7} className="muted">No accounts match.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -212,7 +210,7 @@ export default function AdminScreen() {
         )}
         {config.data && (
           <section className="card pad">
-            <div className="card-head"><h3>App configuration</h3><span className="tag s4">Read-only preview · US-83</span></div>
+            <div className="card-head"><h3>App configuration</h3><span className="tag s4">Read-only</span></div>
             <p className="small muted" style={{ marginBottom: 10 }}>The shared lists every module uses: {config.data.categories.length} categories, {config.data.statuses.length} statuses, {Object.keys(config.data.dressCodes).length} dress codes, {config.data.occasions.length} occasions and {config.data.templates.length} occasion templates.</p>
             <div className="chips">{config.data.switches.map((x) => <span key={x.key} className="chip">{x.label} <span className="n">{x.on ? 'on' : 'off'}</span></span>)}</div>
           </section>

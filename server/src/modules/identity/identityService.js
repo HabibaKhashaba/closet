@@ -31,13 +31,13 @@ function identityService({ repo, bus, googleVerifier }) {
       if (!user) throw errors.unauthorized(BAD_LOGIN);
       if (user.locked_until && new Date(user.locked_until) > new Date()) throw errors.locked();
       if (user.locked_until) await repo.resetFailures(user.id); // lock has expired: start counting again
-      if (user.account_status !== 'active') throw errors.forbidden();
       if (!(await checkPassword(password, user.password_hash))) {
         const after = await repo.recordFailure(user.id, config.lockout.maxFailures, config.lockout.minutes);
         if (after.failed_logins >= config.lockout.maxFailures) throw errors.locked();
         throw errors.unauthorized(BAD_LOGIN);
       }
       await repo.resetFailures(user.id);
+      if (user.account_status !== 'active') throw errors.suspended();
       return startSession(user);
     },
 
@@ -57,7 +57,7 @@ function identityService({ repo, bus, googleVerifier }) {
         }
         user = await repo.findById(user.id);
       }
-      if (user.account_status !== 'active') throw errors.forbidden();
+      if (user.account_status !== 'active') throw errors.suspended();
       return startSession(user);
     },
 

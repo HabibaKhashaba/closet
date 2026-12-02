@@ -1,4 +1,4 @@
-// Studio repository (v3.0): friendships, lendable pieces, borrow requests and battle votes.
+// Studio repository (v3.0): friendships, lendable pieces, borrow requests and Cher-mode feedback.
 // PostgreSQL version + an in-memory version with the same methods (offline demo, unit tests).
 const pick = (r) => (r ? { ...r } : null);
 
@@ -25,14 +25,12 @@ function studioRepository(db) {
     async borrowRequests(userId) { return all('SELECT * FROM studio.borrow_requests WHERE owner_id = $1 OR requester_id = $1 ORDER BY created_at DESC LIMIT 50', [userId]); },
     async openBorrow(itemId, requesterId) { return one("SELECT * FROM studio.borrow_requests WHERE item_id = $1 AND requester_id = $2 AND status = 'pending'", [itemId, requesterId]); },
     async decideBorrow(id, ownerId, status) { return one("UPDATE studio.borrow_requests SET status = $3, decided_at = now() WHERE id = $1 AND owner_id = $2 AND status = 'pending' RETURNING *", [id, ownerId, status]); },
-    async vote(userId, v) { return one('INSERT INTO studio.battle_votes (user_id, occasion, winner, item_ids) VALUES ($1, $2, $3, $4) RETURNING id', [userId, v.occasion, v.winner, v.itemIds]); },
     async cherFeedback(userId, f) { return one('INSERT INTO studio.cher_feedback (user_id, item_ids, score, action) VALUES ($1, $2, $3, $4) RETURNING id', [userId, f.itemIds, f.score, f.action]); },
-    async votes(userId) { return all('SELECT winner, count(*)::int AS n FROM studio.battle_votes WHERE user_id = $1 GROUP BY winner', [userId]); },
   };
 }
 
 function memoryStudioRepository(S) {
-  S.friendships = S.friendships || []; S.lendable = S.lendable || []; S.borrowRequests = S.borrowRequests || []; S.battleVotes = S.battleVotes || [];
+  S.friendships = S.friendships || []; S.lendable = S.lendable || []; S.borrowRequests = S.borrowRequests || [];
   const uuid = () => { S.seq.uuid = (S.seq.uuid || 0) + 1; return `00000000-0000-4000-8000-${String(S.seq.uuid).padStart(12, '0')}`; };
   const pairOf = (a, b) => S.friendships.find((f) => (f.requester_id === a && f.addressee_id === b) || (f.requester_id === b && f.addressee_id === a)) || null;
   return {
@@ -57,9 +55,7 @@ function memoryStudioRepository(S) {
     async borrowRequests(userId) { return S.borrowRequests.filter((x) => x.owner_id === userId || x.requester_id === userId).sort((a, b) => b.created_at - a.created_at).slice(0, 50).map(pick); },
     async openBorrow(itemId, requesterId) { return pick(S.borrowRequests.find((x) => x.item_id === itemId && x.requester_id === requesterId && x.status === 'pending')); },
     async decideBorrow(id, ownerId, status) { const r = S.borrowRequests.find((x) => x.id === id && x.owner_id === ownerId && x.status === 'pending'); if (!r) return null; r.status = status; r.decided_at = new Date(); return pick(r); },
-    async vote(userId, v) { const r = { id: S.battleVotes.length + 1, user_id: userId, occasion: v.occasion, winner: v.winner, item_ids: v.itemIds, created_at: new Date() }; S.battleVotes.push(r); return { id: r.id }; },
     async cherFeedback(userId, f) { S.cherFeedback = S.cherFeedback || []; S.cherFeedback.push({ id: S.cherFeedback.length + 1, user_id: userId, item_ids: f.itemIds, score: f.score, action: f.action, created_at: new Date() }); return { id: S.cherFeedback.length }; },
-    async votes(userId) { const c = {}; S.battleVotes.filter((x) => x.user_id === userId).forEach((x) => { c[x.winner] = (c[x.winner] || 0) + 1; }); return Object.entries(c).map(([winner, n]) => ({ winner, n })); },
   };
 }
 
